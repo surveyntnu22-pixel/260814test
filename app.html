@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<!--
+  260630 實驗設計 — 模擬外送 App（完整15段情境腳本）
+  URL 參數: ?group=AC | AD | BC | BD
+  AC=引導+高壓  AD=引導+低壓  BC=監控+高壓  BD=監控+低壓
+-->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>外送夥伴 App — 實驗情境</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#090c14; --bg-card:#131720; --bg-card2:#191e2c; --bg-input:#1e2535; --border:#242d42;
+  --text:#edf0f8; --text-2:#8691aa; --text-3:#50596e;
+  --green:#00e676; --green-d:rgba(0,230,118,.1);
+  --red:#ff4757;   --red-d:rgba(255,71,87,.1);
+  --orange:#ff8c00;--orange-d:rgba(255,140,0,.1);
+  --blue:#4a8cff;  --blue-d:rgba(74,140,255,.1);
+  --yellow:#ffd700;--yellow-d:rgba(255,215,0,.1);
+  --r-sm:8px;--r-md:14px;--r-lg:20px;--r-xl:28px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Noto Sans TC','Inter',sans-serif;background:var(--bg);min-height:100vh;display:flex;justify-content:center;}
+
+/* ── PHONE SHELL ── */
+.phone{width:100%;max-width:430px;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative;}
+@media(min-width:431px){
+  body{background:#030508;padding:20px 0;}
+  .phone{border-radius:40px;box-shadow:0 0 0 2px #1e2840,0 30px 90px rgba(0,0,0,.85);min-height:calc(100vh - 40px);overflow:hidden;}
+  .overlay{border-radius:40px;overflow:hidden;}
+}
+
+/* ── FIXED TOP ── */
+.fixed-top{flex-shrink:0;}
+
+/* Progress rail */
+.prog-rail{height:3px;background:var(--bg-card2);}
+.prog-fill{height:100%;width:0%;transition:width .6s cubic-bezier(.4,0,.2,1);border-radius:0 2px 2px 0;}
+.prog-fill.hi{background:linear-gradient(90deg,#8b0000,#ff4757);}
+.prog-fill.lo{background:linear-gradient(90deg,#007a3a,#00e676);}
+
+/* Status bar */
+.status-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 5px;background:rgba(9,12,20,.97);}
+.clock{font-family:'Inter';font-size:15px;font-weight:700;color:var(--text);}
+.stage-lbl{font-size:11px;font-weight:700;color:var(--text-2);background:var(--bg-card2);border:1px solid var(--border);border-radius:10px;padding:2px 9px;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis;}
+.status-icons{display:flex;gap:5px;align-items:center;}
+.status-icons svg{width:14px;height:14px;fill:var(--text);}
+
+/* Financial banner */
+.fin-banner{padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;overflow:hidden;}
+.fin-banner::before{content:'';position:absolute;inset:0;opacity:.93;}
+.fin-banner.hi::before{background:linear-gradient(135deg,#620000,#bb0000 55%,#8a0000);}
+.fin-banner.lo::before{background:linear-gradient(135deg,#003918,#006d3a 55%,#004d2a);}
+.fin-banner>*{position:relative;z-index:1;}
+.fin-label{font-size:10px;font-weight:700;color:rgba(255,255,255,.65);text-transform:uppercase;letter-spacing:1px;margin-bottom:2px;}
+.fin-value{font-family:'Inter';font-size:21px;font-weight:900;color:#fff;}
+.fin-sub{font-size:10px;color:rgba(255,255,255,.6);margin-top:1px;}
+.fin-cd{font-family:'Inter';font-size:18px;font-weight:900;color:#fff;background:rgba(0,0,0,.28);padding:6px 11px;border-radius:var(--r-sm);letter-spacing:2px;white-space:nowrap;}
+.fin-prog-bg{height:7px;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden;margin-top:4px;}
+.fin-prog-fill{height:100%;background:rgba(255,255,255,.9);border-radius:4px;transition:width 1.5s ease;}
+
+/* Ticker */
+.ticker-wrap{background:rgba(90,0,0,.55);border-bottom:1px solid rgba(255,71,87,.3);padding:5px 16px;display:flex;align-items:center;gap:8px;overflow:hidden;}
+.ticker-icon{font-size:12px;flex-shrink:0;color:var(--red);}
+.ticker-scroll{font-size:11px;font-weight:700;color:var(--red);white-space:nowrap;animation:tickerMove 28s linear infinite;}
+@keyframes tickerMove{from{transform:translateX(250px);}to{transform:translateX(-100%);}}
+
+/* App header */
+.app-header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--bg-card);border-bottom:1px solid var(--border);}
+.app-logo{display:flex;align-items:center;gap:8px;}
+.logo-box{width:34px;height:34px;background:linear-gradient(135deg,#ff6b35,#ff8c00);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 3px 10px rgba(255,107,53,.4);}
+.logo-name{font-size:15px;font-weight:900;background:linear-gradient(90deg,#ff6b35,#ff8c00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.logo-sub{font-size:9px;color:var(--text-3);margin-top:1px;}
+.online-pill{display:flex;align-items:center;gap:5px;background:var(--green-d);border:1px solid var(--green);border-radius:20px;padding:4px 10px;}
+.online-dot{width:7px;height:7px;background:var(--green);border-radius:50%;animation:pulseDot 1.5s infinite;}
+@keyframes pulseDot{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.8);}}
+.online-pill span{font-size:11px;font-weight:700;color:var(--green);}
+.avatar{width:34px;height:34px;background:linear-gradient(135deg,var(--blue),var(--purple,#9b59f7));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;}
+
+/* ── SCROLLABLE STAGE AREA ── */
+.stage-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.stage-scroll::-webkit-scrollbar{display:none;}
+.stage-inner{padding:0 0 12px;}
+
+/* ── MAP ── */
+.map-area{height:165px;position:relative;overflow:hidden;background:#0b1321;flex-shrink:0;}
+.map-svg{width:100%;height:100%;}
+.map-fade{position:absolute;inset:0;background:linear-gradient(to bottom,transparent 30%,var(--bg) 100%);pointer-events:none;}
+.map-pill{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(19,23,32,.92);border:1px solid var(--border);border-radius:20px;padding:5px 13px;font-size:12px;font-weight:600;color:var(--text);backdrop-filter:blur(6px);white-space:nowrap;}
+
+/* ── STAGE CONTENT (animated) ── */
+.stage-content{padding:14px 16px 0;animation:stageIn .4s cubic-bezier(.34,1.56,.64,1) both;}
+@keyframes stageIn{from{opacity:0;transform:translateX(18px) scale(.98);}to{opacity:1;transform:none;}}
+
+/* ── ALGO CARD ── */
+.algo-card{margin:12px 16px 0;border-radius:var(--r-md);padding:13px 14px;animation:stageIn .5s .1s cubic-bezier(.34,1.56,.64,1) both;}
+.algo-card.guided{background:linear-gradient(135deg,#161000,#1e1700);border-left:3px solid var(--yellow);border:1px solid rgba(255,215,0,.25);border-left:3px solid var(--yellow);}
+.algo-card.surv{background:linear-gradient(135deg,#160100,#1e0200);border:1px solid rgba(255,71,87,.25);border-left:3px solid var(--red);}
+.ac-head{display:flex;align-items:center;gap:7px;margin-bottom:7px;}
+.ac-icon{font-size:18px;}
+.ac-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;}
+.guided .ac-title{color:var(--yellow);}
+.surv    .ac-title{color:var(--red);}
+.ac-text{font-size:13px;line-height:1.7;color:var(--text-2);}
+.ac-text strong{color:var(--text);}
+
+/* ── ANNOUNCE CARD (shift start) ── */
+.announce{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);padding:22px 18px;text-align:center;}
+.ann-icon{font-size:44px;margin-bottom:12px;}
+.ann-title{font-size:18px;font-weight:900;color:var(--text);margin-bottom:6px;}
+.ann-body{font-size:13px;color:var(--text-2);line-height:1.65;margin-bottom:18px;}
+.ann-stats{display:flex;gap:0;border-top:1px solid var(--border);padding-top:16px;margin-top:4px;}
+.ann-stat{flex:1;text-align:center;padding:0 8px;border-right:1px solid var(--border);}
+.ann-stat:last-child{border-right:none;}
+.asv{display:block;font-family:'Inter';font-size:17px;font-weight:800;color:var(--text);}
+.asl{display:block;font-size:9px;font-weight:600;color:var(--text-3);margin-top:3px;text-transform:uppercase;letter-spacing:.5px;}
+
+/* ── ORDER CARD ── */
+.order-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;}
+.oc-head{display:flex;justify-content:space-between;align-items:flex-start;padding:13px 14px 10px;border-bottom:1px solid var(--border);}
+.oc-id{font-size:10px;font-weight:700;color:var(--text-3);letter-spacing:.8px;}
+.oc-type{font-size:11px;color:var(--text-2);margin-top:2px;}
+.oc-pay{font-family:'Inter';font-size:21px;font-weight:900;color:var(--green);}
+.oc-pay-lbl{font-size:9px;color:var(--text-2);text-align:right;margin-top:1px;}
+.oc-route{padding:10px 14px;}
+.rp{display:flex;align-items:flex-start;gap:9px;}
+.rp+.rp{margin-top:8px;}
+.rdot{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-top:3px;}
+.rdot.pickup{background:var(--orange);box-shadow:0 0 6px var(--orange);}
+.rdot.dropoff{background:var(--blue);box-shadow:0 0 6px var(--blue);}
+.rline{width:1.5px;height:13px;background:linear-gradient(to bottom,var(--orange),var(--blue));margin-left:3.5px;border-radius:1px;}
+.rname{font-size:13px;font-weight:700;color:var(--text);}
+.raddr{font-size:10px;color:var(--text-2);margin-top:1px;}
+.oc-chips{display:flex;gap:6px;padding:0 14px 12px;flex-wrap:wrap;}
+.chip{display:flex;align-items:center;gap:3px;background:var(--bg-input);border-radius:20px;padding:3px 9px;font-size:10px;font-weight:600;color:var(--text-2);}
+
+/* ── MAP INFO CARD ── */
+.map-info-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;}
+.map-info-card.delivery{border-color:rgba(74,140,255,.3);}
+.mic-row{display:flex;align-items:center;gap:11px;margin-bottom:10px;}
+.mic-icon{font-size:24px;flex-shrink:0;}
+.mic-name{font-size:14px;font-weight:700;color:var(--text);}
+.mic-addr{font-size:11px;color:var(--text-2);margin-top:2px;}
+.mic-chips{display:flex;gap:6px;flex-wrap:wrap;}
+
+/* ── SCENIC CARD ── */
+.scenic{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;}
+.scenic-head{background:linear-gradient(135deg,#0e1930,#141e38);padding:12px 16px;border-bottom:1px solid var(--border);}
+.scenic-tag{font-size:12px;font-weight:700;color:var(--blue);letter-spacing:.5px;}
+.scenic-text{padding:16px;font-size:13.5px;line-height:1.85;color:var(--text-2);font-style:italic;}
+.scenic-text strong{color:var(--text);font-style:normal;}
+.scenic-landmarks{padding:0 16px 16px;display:flex;flex-direction:column;gap:7px;}
+.scenic-lm{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-3);background:var(--bg-input);padding:7px 12px;border-radius:var(--r-sm);}
+
+/* ── LOCATION CARD (arrived) ── */
+.location-card{background:var(--bg-card);border:1px solid rgba(255,140,0,.3);border-radius:var(--r-lg);padding:18px 16px;position:relative;overflow:hidden;}
+.location-card.delivery-arrive{border-color:rgba(74,140,255,.35);}
+.lc-pulse{width:60px;height:60px;border-radius:50%;position:absolute;top:50%;right:-10px;transform:translateY(-50%);background:rgba(255,140,0,.08);animation:locPulse 2s infinite;}
+.lc-pulse.blue{background:rgba(74,140,255,.08);}
+@keyframes locPulse{0%,100%{transform:translateY(-50%) scale(1);}50%{transform:translateY(-50%) scale(1.3);}}
+.lc-main{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.lc-icon{font-size:32px;}
+.lc-name{font-size:15px;font-weight:900;color:var(--text);}
+.lc-addr{font-size:11px;color:var(--text-2);margin-top:2px;}
+.lc-order-num{font-size:11px;font-weight:700;color:var(--text-3);background:var(--bg-input);padding:7px 12px;border-radius:var(--r-sm);}
+
+/* ── CHAT UI ── */
+.chat-ui{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;}
+.chat-header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--bg-card2);border-bottom:1px solid var(--border);}
+.chat-avatar{width:38px;height:38px;background:linear-gradient(135deg,#4a8cff,#9b59f7);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#fff;flex-shrink:0;}
+.chat-name{font-size:13px;font-weight:700;color:var(--text);}
+.chat-room{font-size:10px;color:var(--text-2);margin-top:1px;}
+.chat-badge{margin-left:auto;font-size:10px;font-weight:700;color:var(--green);background:var(--green-d);border:1px solid rgba(0,230,118,.3);padding:2px 8px;border-radius:10px;}
+.chat-body{padding:16px;}
+.chat-bubble{background:var(--bg-card2);border:1px solid var(--border);border-radius:16px 16px 16px 4px;padding:12px 14px;font-size:13px;line-height:1.7;color:var(--text-2);margin-bottom:6px;}
+.chat-bubble strong{color:var(--text);}
+.chat-ts{font-size:10px;color:var(--text-3);text-align:right;}
+.chat-input-bar{padding:10px 14px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.chat-input-fake{flex:1;background:var(--bg-input);border-radius:20px;padding:8px 14px;font-size:12px;color:var(--text-3);}
+
+/* ── PAYMENT UI ── */
+.payment-ui{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;}
+.pay-top{text-align:center;padding:26px 16px 20px;background:linear-gradient(135deg,#041a0a,#062214);}
+.pay-label{font-size:11px;font-weight:700;color:rgba(0,230,118,.6);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+.pay-amount{font-family:'Inter';font-size:42px;font-weight:900;color:var(--green);text-shadow:0 0 30px rgba(0,230,118,.4);animation:payPop .5s cubic-bezier(.34,1.56,.64,1) both;}
+@keyframes payPop{from{opacity:0;transform:scale(.5);}to{opacity:1;transform:scale(1);}}
+.pay-sub{font-size:12px;color:rgba(0,230,118,.5);margin-top:4px;}
+.pay-divider{height:1px;background:var(--border);}
+.pay-progress{padding:16px;}
+.pp-header{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:8px;}
+.pp-header span:first-child{color:var(--text-2);}
+.pp-header span:last-child{color:var(--text);font-family:'Inter';}
+.pp-bar-bg{height:8px;background:var(--bg-input);border-radius:4px;overflow:hidden;margin-bottom:10px;}
+.pp-bar-fill{height:100%;border-radius:4px;transition:width 1.5s ease;}
+.pp-bar-fill.hi{background:linear-gradient(90deg,#8b0000,#ff4757);}
+.pp-bar-fill.lo{background:linear-gradient(90deg,#007a3a,#00e676);}
+.pp-status{font-size:12px;font-weight:700;padding:9px 12px;border-radius:var(--r-sm);}
+.pp-status.warn{background:var(--red-d);color:var(--red);border:1px solid rgba(255,71,87,.2);}
+.pp-status.ok{background:var(--green-d);color:var(--green);border:1px solid rgba(0,230,118,.2);}
+
+/* ── RATING UI ── */
+.rating-ui{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;}
+.rat-head-area{padding:20px 16px 16px;text-align:center;background:linear-gradient(135deg,#140f00,#1e1500);}
+.rat-label{font-size:11px;font-weight:700;color:rgba(255,215,0,.6);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+.rat-customer{font-size:13px;color:var(--text-2);margin-bottom:14px;}
+.rat-stars{display:flex;justify-content:center;gap:6px;margin-bottom:10px;}
+.rat-star{font-size:30px;opacity:0;transform:scale(.3);transition:opacity .3s,transform .3s;}
+.rat-star.show{opacity:1;transform:scale(1);}
+.rat-body{padding:14px 16px;}
+.rat-comment{font-size:13px;line-height:1.7;color:var(--text-2);font-style:italic;padding:12px;background:var(--bg-input);border-radius:var(--r-md);margin-bottom:12px;}
+.rat-comment::before{content:'"';color:var(--yellow);font-size:18px;font-style:normal;}
+.rat-comment::after{content:'"';color:var(--yellow);font-size:18px;font-style:normal;}
+.rat-bonus{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px;background:var(--yellow-d);border:1px solid rgba(255,215,0,.2);border-radius:var(--r-sm);}
+.rat-tip{font-family:'Inter';font-size:18px;font-weight:900;color:var(--yellow);}
+.rat-tip-lbl{font-size:12px;color:rgba(255,215,0,.7);}
+
+/* ── ACTION AREA ── */
+.action-area{flex-shrink:0;padding:10px 16px 22px;background:rgba(9,12,20,.96);border-top:1px solid var(--border);display:flex;gap:8px;position:sticky;bottom:0;z-index:50;}
+.action-area .btn{flex:1;padding:15px;border:none;border-radius:var(--r-md);font-size:14px;font-weight:800;font-family:inherit;cursor:pointer;transition:filter .2s,transform .1s;letter-spacing:.3px;}
+.action-area .btn:hover{filter:brightness(1.1);}
+.action-area .btn:active{transform:scale(.97);}
+.action-area .btn.primary{background:linear-gradient(135deg,#00c853,#00e676);color:#000;}
+.action-area .btn.secondary{background:var(--bg-card2);border:1px solid var(--border);color:var(--text-2);}
+.action-area .btn.danger{background:var(--red);color:#fff;}
+.action-area .btn.orange{background:linear-gradient(135deg,#e07000,#ff8c00);color:#000;}
+
+/* ── INTRO OVERLAY ── */
+.overlay{position:fixed;inset:0;z-index:900;max-width:430px;margin:0 auto;display:flex;flex-direction:column;overflow-y:auto;}
+.overlay.hidden{display:none;}
+.intro-body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px 22px 20px;}
+.intro-body.hi{background:linear-gradient(160deg,#0a0000,#1a0000 40%,#0d0000);}
+.intro-body.lo{background:linear-gradient(160deg,#00100a,#001f12 40%,#000e09);}
+.intro-logo{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:30px;}
+.intro-logo .logo-box{width:42px;height:42px;font-size:22px;}
+.intro-icon-big{font-size:56px;text-align:center;margin-bottom:16px;animation:scaleIn .5s cubic-bezier(.34,1.56,.64,1);}
+@keyframes scaleIn{from{opacity:0;transform:scale(.3);}to{opacity:1;transform:scale(1);}}
+.intro-title{font-size:20px;font-weight:900;color:var(--text);text-align:center;margin-bottom:22px;}
+.intro-card{border-radius:var(--r-md);padding:16px;margin-bottom:12px;}
+.intro-card.hi{background:rgba(180,0,0,.2);border:1px solid rgba(255,71,87,.35);}
+.intro-card.lo{background:rgba(0,120,60,.15);border:1px solid rgba(0,230,118,.25);}
+.ic-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+.ic-key{font-size:11px;font-weight:700;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.8px;}
+.ic-val{font-family:'Inter';font-size:20px;font-weight:900;color:#fff;}
+.ic-val.red{color:#ff6b6b;}
+.ic-val.green{color:#69f0ae;}
+.ic-val.cd{font-size:18px;letter-spacing:2px;}
+.ic-sub{font-size:11px;color:rgba(255,255,255,.45);margin-top:2px;}
+.ic-prog-bg{height:6px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden;margin-top:8px;}
+.ic-prog-fill{height:100%;background:rgba(255,255,255,.8);border-radius:3px;}
+.intro-desc{font-size:13.5px;line-height:1.8;color:rgba(255,255,255,.6);text-align:center;margin:16px 0 24px;}
+.intro-desc strong{color:rgba(255,255,255,.9);}
+.intro-btn{width:100%;padding:18px;border:none;border-radius:var(--r-lg);font-size:15px;font-weight:900;font-family:inherit;cursor:pointer;letter-spacing:.5px;transition:filter .2s;}
+.intro-btn.hi{background:linear-gradient(135deg,#cc0000,#ff4757);color:#fff;box-shadow:0 8px 30px rgba(255,71,87,.4);}
+.intro-btn.lo{background:linear-gradient(135deg,#00c853,#00e676);color:#000;box-shadow:0 8px 30px rgba(0,230,118,.3);}
+.intro-btn:hover{filter:brightness(1.1);}
+
+/* ── COMPLETION OVERLAY ── */
+.complete-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 28px;background:rgba(5,8,15,.97);text-align:center;}
+.complete-check{width:80px;height:80px;background:linear-gradient(135deg,#00c853,#00e676);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;box-shadow:0 0 50px rgba(0,230,118,.45);margin-bottom:24px;animation:scaleIn .55s .2s cubic-bezier(.34,1.56,.64,1) both;}
+.complete-title{font-size:24px;font-weight:900;color:var(--text);margin-bottom:12px;}
+.complete-sub{font-size:14px;line-height:1.75;color:var(--text-2);margin-bottom:32px;}
+.complete-sub strong{color:var(--text);}
+.complete-btn{width:100%;padding:18px;background:linear-gradient(135deg,#00c853,#00e676);border:none;border-radius:var(--r-lg);font-size:16px;font-weight:900;font-family:inherit;color:#000;cursor:pointer;box-shadow:0 8px 32px rgba(0,230,118,.35);transition:filter .2s;}
+.complete-btn:hover{filter:brightness(1.1);}
+.complete-note{margin-top:14px;font-size:11px;color:var(--text-3);line-height:1.6;}
+
+/* ── REJECT MESSAGE ── */
+.reject-msg{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-md);padding:12px 14px;margin-bottom:10px;font-size:12.5px;color:var(--text-2);line-height:1.6;}
+.reject-msg strong{color:var(--text);}
+
+/* ── SECOND ORDER (new round) ── */
+.new-round-badge{display:flex;align-items:center;gap:8px;background:var(--orange-d);border:1px solid rgba(255,140,0,.25);border-radius:var(--r-md);padding:10px 14px;margin-bottom:10px;}
+.nrb-icon{font-size:20px;}
+.nrb-text{font-size:12px;font-weight:700;color:var(--orange);}
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+
+  <!-- FIXED TOP -->
+  <div class="fixed-top">
+    <div class="prog-rail"><div class="prog-fill" id="pgFill"></div></div>
+    <div class="status-bar">
+      <span class="clock" id="clk">19:01</span>
+      <span class="stage-lbl" id="stageLbl">🟢 外送夥伴 App</span>
+      <div class="status-icons">
+        <svg viewBox="0 0 24 24"><rect x="2" y="15" width="3" height="7" rx="1"/><rect x="7" y="11" width="3" height="11" rx="1"/><rect x="12" y="7" width="3" height="15" rx="1"/><rect x="17" y="3" width="3" height="19" rx="1"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.5 8.5C5.2 4.8 10.3 2.5 12 2.5s6.8 2.3 10.5 6M5 12c1.9-1.9 4.3-3 7-3s5.1 1.1 7 3"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></svg>
+        <svg viewBox="0 0 24 24"><rect x="1" y="7" width="18" height="10" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/><rect x="3" y="9" width="12" height="6" rx="1"/><path d="M21 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+    </div>
+    <div class="fin-banner" id="finBanner"></div>
+    <div class="ticker-wrap" id="ticker" style="display:none">
+      <span class="ticker-icon">⚡</span>
+      <span class="ticker-scroll">⚠️ 帳戶餘額嚴重不足 — 每筆訂單都至關重要 — 請持續接單補足缺口 — 距繳款截止時間有限 ⚠️</span>
+    </div>
+    <div class="app-header">
+      <div class="app-logo">
+        <div class="logo-box">🛵</div>
+        <div><div class="logo-name">QuickRide</div><div class="logo-sub">外送夥伴平台</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="online-pill"><div class="online-dot"></div><span>接單中</span></div>
+        <div class="avatar">陳</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCROLLABLE STAGE AREA -->
+  <div class="stage-scroll" id="stageScroll">
+    <div class="stage-inner">
+
+      <!-- MAP (always shown, SVG content changes) -->
+      <div class="map-area" id="mapArea">
+        <svg class="map-svg" id="mapSVG" viewBox="0 0 430 165" xmlns="http://www.w3.org/2000/svg">
+          <!-- Base city grid -->
+          <rect width="430" height="165" fill="#0b1321"/>
+          <g stroke="#141f38" stroke-width="1" fill="none">
+            <line x1="50" y1="0" x2="50" y2="165"/><line x1="100" y1="0" x2="100" y2="165"/>
+            <line x1="150" y1="0" x2="150" y2="165"/><line x1="200" y1="0" x2="200" y2="165"/>
+            <line x1="250" y1="0" x2="250" y2="165"/><line x1="300" y1="0" x2="300" y2="165"/>
+            <line x1="350" y1="0" x2="350" y2="165"/><line x1="400" y1="0" x2="400" y2="165"/>
+            <line x1="0" y1="30" x2="430" y2="30"/><line x1="0" y1="65" x2="430" y2="65"/>
+            <line x1="0" y1="100" x2="430" y2="100"/><line x1="0" y1="140" x2="430" y2="140"/>
+          </g>
+          <g stroke="#1a2d55" stroke-width="9" fill="none">
+            <line x1="0" y1="85" x2="430" y2="85"/><line x1="215" y1="0" x2="215" y2="165"/>
+          </g>
+          <g stroke="#14234a" stroke-width="5" fill="none">
+            <line x1="0" y1="48" x2="430" y2="48"/><line x1="0" y1="135" x2="430" y2="135"/>
+            <line x1="115" y1="0" x2="115" y2="165"/><line x1="315" y1="0" x2="315" y2="165"/>
+          </g>
+          <g fill="#121c2f">
+            <rect x="54" y="31" width="38" height="26" rx="2"/><rect x="104" y="31" width="36" height="26" rx="2"/>
+            <rect x="155" y="31" width="46" height="26" rx="2"/><rect x="220" y="31" width="38" height="26" rx="2"/>
+            <rect x="268" y="31" width="35" height="26" rx="2"/><rect x="320" y="31" width="38" height="26" rx="2"/>
+            <rect x="54" y="66" width="48" height="15" rx="2"/><rect x="220" y="66" width="42" height="15" rx="2"/>
+            <rect x="54" y="104" width="38" height="24" rx="2"/><rect x="104" y="104" width="48" height="24" rx="2"/>
+            <rect x="220" y="104" width="82" height="24" rx="2"/><rect x="320" y="104" width="38" height="24" rx="2"/>
+            <rect x="54" y="144" width="78" height="16" rx="2"/><rect x="155" y="144" width="44" height="16" rx="2"/>
+            <rect x="220" y="144" width="60" height="16" rx="2"/><rect x="320" y="144" width="40" height="16" rx="2"/>
+          </g>
+          <!-- Pickup route (orange) -->
+          <path id="routePickup" d="M 215 120 L 215 85 L 155 85 L 115 85 L 115 62 L 90 62" stroke="#ff8c00" stroke-width="3" stroke-linecap="round" fill="none" stroke-dasharray="6,4" opacity="0"/>
+          <!-- Delivery route (blue) -->
+          <path id="routeDelivery" d="M 90 62 L 115 62 L 215 62 L 215 85 L 315 85 L 315 50 L 345 50" stroke="#4a8cff" stroke-width="3" stroke-linecap="round" fill="none" stroke-dasharray="6,4" opacity="0"/>
+          <!-- Animated rider -->
+          <g id="riderGroup">
+            <circle id="riderPos" r="5" fill="#ff8c00" opacity=".95"/>
+          </g>
+          <!-- Rider on pickup route -->
+          <circle r="4.5" fill="#ff8c00" id="riderPickup" opacity="0">
+            <animateMotion dur="12s" repeatCount="indefinite" rotate="auto">
+              <mpath href="#routePickup"/>
+            </animateMotion>
+          </circle>
+          <!-- Rider on delivery route -->
+          <circle r="4.5" fill="#4a8cff" id="riderDelivery" opacity="0">
+            <animateMotion dur="14s" repeatCount="indefinite" rotate="auto">
+              <mpath href="#routeDelivery"/>
+            </animateMotion>
+          </circle>
+          <!-- Static rider position (idle) -->
+          <g transform="translate(215,120)">
+            <circle r="13" fill="rgba(74,140,255,.12)"/>
+            <circle r="8" fill="#4a8cff" id="myLocDot"/>
+            <circle r="3.5" fill="#fff"/>
+          </g>
+          <!-- Pickup pin -->
+          <g id="pinPickup" transform="translate(78,62)" opacity="0">
+            <circle r="9" fill="rgba(255,140,0,.22)"/><circle r="5.5" fill="#ff8c00"/>
+            <circle r="2" fill="#fff"/>
+          </g>
+          <!-- Delivery pin -->
+          <g id="pinDelivery" transform="translate(345,50)" opacity="0">
+            <circle r="9" fill="rgba(74,140,255,.22)"/><circle r="5.5" fill="#4a8cff"/>
+            <text x="0" y="3.5" text-anchor="middle" font-size="6" fill="#fff" font-weight="700">★</text>
+          </g>
+          <!-- Map pill label -->
+        </svg>
+        <div class="map-fade"></div>
+        <div class="map-pill" id="mapPill">📍 台北市大安區</div>
+      </div>
+
+      <!-- STAGE CONTENT -->
+      <div class="stage-content" id="stageContent"></div>
+
+      <!-- ALGO CARD -->
+      <div class="algo-card" id="algoCard" style="display:none"></div>
+
+      <div style="height:14px;"></div>
+    </div>
+  </div>
+
+  <!-- FIXED BOTTOM ACTION AREA -->
+  <div class="action-area" id="actionArea"></div>
+
+</div><!-- .phone -->
+
+<!-- INTRO OVERLAY -->
+<div class="overlay" id="introOverlay">
+  <div class="intro-body" id="introBody">
+    <div class="intro-logo">
+      <div class="logo-box">🛵</div>
+      <div><div class="logo-name" style="font-size:18px">QuickRide</div><div class="logo-sub" style="font-size:10px;color:rgba(255,255,255,.4)">外送夥伴平台</div></div>
+    </div>
+    <div class="intro-icon-big" id="introIcon"></div>
+    <div class="intro-title" id="introTitle"></div>
+    <div id="introCards"></div>
+    <div class="intro-desc" id="introDesc"></div>
+    <button class="intro-btn" id="introBtn" onclick="closeIntro()"></button>
+  </div>
+</div>
+
+<!-- COMPLETION OVERLAY -->
+<div class="overlay hidden" id="completeOverlay">
+  <div class="complete-body">
+    <div class="complete-check">✅</div>
+    <div class="complete-title">情境體驗完成</div>
+    <div class="complete-sub">感謝您完整體驗這段<strong>外送工作模擬情境</strong>。<br>請點擊下方按鈕，繼續填寫問卷中的相關題目。</div>
+    <button class="complete-btn" onclick="onContinue()">繼續填答問卷 →</button>
+    <div class="complete-note">點擊後，請回到問卷繼續作答</div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ─────────────────────────────────────────────────
+   CONFIG
+───────────────────────────────────────────────── */
+const GROUPS = { AC:{f:'guided',fi:'high'}, AD:{f:'guided',fi:'low'},
+                 BC:{f:'surv',  fi:'high'}, BD:{f:'surv',  fi:'low'} };
+const p = new URLSearchParams(location.search);
+const GK = (p.get('group')||'AC').toUpperCase();
+const G = GROUPS[GK] || GROUPS.AC;
+const A = G.f === 'guided';   // guided feedback
+const H = G.fi === 'high';    // high financial pressure
+
+/* ─────────────────────────────────────────────────
+   STATE
+───────────────────────────────────────────────── */
+let earningsToday = H ? 612 : 1240;
+const TARGET = H ? 1500 : 10000;
+const BASE_FUND = H ? 0 : 6500;
+let rejected1 = false;
+let stageNum = 0;
+const TOTAL_STAGES = 13;
+
+/* ─────────────────────────────────────────────────
+   ORDERS DATA
+───────────────────────────────────────────────── */
+const ORDERS = {
+  o1: { id:'QR-29847', type:'商業區辦公大樓配送', pay:168,
+        pickup:{ name:'麥當勞 忠孝敦化店', addr:'大安區忠孝東路四段 181 號' },
+        dropoff:{ name:'遠東國際商業大樓 14F', addr:'信義區敦化南路二段 207 號' },
+        time:'18 分鐘', dist:'2.4 公里', tag:'🏢 商務單' },
+  o1alt: { id:'QR-29851', type:'信義區住宅配送', pay:142,
+           pickup:{ name:'摩斯漢堡 仁愛店', addr:'大安區仁愛路四段 27 號' },
+           dropoff:{ name:'仁愛帝寶 B棟 7F', addr:'大安區仁愛路四段 45 號' },
+           time:'12 分鐘', dist:'1.6 公里', tag:'🏠 住宅單' },
+  o2: { id:'QR-30012', type:'住宅區快速配送', pay:156,
+        pickup:{ name:'麥當勞 敦南店', addr:'大安區敦化南路二段 218 號' },
+        dropoff:{ name:'文華苑社區 B棟 8樓', addr:'大安區復興南路一段 368 號' },
+        time:'14 分鐘', dist:'1.8 公里', tag:'🏠 住宅單' }
+};
+
+/* ─────────────────────────────────────────────────
+   STAGE DEFINITIONS
+───────────────────────────────────────────────── */
+function getStage(sid) {
+  const ac = (type, icon, title, text) => ({type, icon, title, text});
+  const guidedAC = (icon, title, text) => ac('guided', icon, title, text);
+  const survAC   = (icon, title, text) => ac('surv', icon, title, text);
+
+  const stages = {
+
+    'start': {
+      label:'🟢 開始接單', num:1,
+      mapMode:'idle',
+      html:`<div class="announce">
+        <div class="ann-icon">🛵</div>
+        <div class="ann-title">接單系統已就緒</div>
+        <div class="ann-body">今日接單任務已開始，系統正在為您媒合附近的訂單…</div>
+        <div class="ann-stats">
+          <div class="ann-stat"><span class="asv">12</span><span class="asl">今日已完成</span></div>
+          <div class="ann-stat"><span class="asv" style="color:var(--${H?'red':'green'})">${H?'NT$612':'NT$1,240'}</span><span class="asl">今日收入</span></div>
+          <div class="ann-stat"><span class="asv">4.87⭐</span><span class="asl">顧客評分</span></div>
+        </div></div>`,
+      algo: null,
+      btns:[{ text:'我準備好了，出發！', cls:'primary', next:'order-1' }]
+    },
+
+    'order-1': {
+      label:'📦 新訂單', num:2,
+      mapMode:'overview',
+      html: orderCardHTML(ORDERS.o1),
+      algo: A
+        ? guidedAC('⭐','系統推薦', '這筆<strong>商業區辦公大樓</strong>的配送任務距您很近！接下「商務單」有助於拓展服務範圍，增加未來接單優勢，建議把握！')
+        : survAC('⚠️','⚠ 系統提醒', '您今日接單率（<strong>68%</strong>）低於本區平均水準（79%）。此訂單報酬合理，建議接受以<strong>維持帳號接單資格</strong>與評分。'),
+      btns:[
+        { text:'拒絕', cls:'secondary', action:'reject-1' },
+        { text:'✓ 接受訂單', cls:'primary', action:'accept-1' }
+      ]
+    },
+
+    'order-1-alt': {
+      label:'📦 更換訂單', num:2,
+      mapMode:'overview',
+      html:`<div class="reject-msg">${A
+        ? '💡 <strong>選擇適合自己的訂單是您的自主權！</strong>這裡有另一筆訂單，或許更符合您現在的狀態。'
+        : '⚠️ 系統已記錄您拒絕本次訂單，接單拒絕率已上升。以下是<strong>另一筆待接訂單</strong>，請謹慎評估。'
+      }</div>${orderCardHTML(ORDERS.o1alt)}`,
+      algo: A
+        ? guidedAC('💡','另一個選擇', '這是一筆<strong>住宅區短程訂單</strong>，距離近、輕鬆愉快！同樣能幫助您拓展住宅區的配送地圖，不妨試試！')
+        : survAC('📋','訂單待確認', '此訂單報酬合理，拒絕率<strong>繼續上升</strong>將影響您的整體帳號評分，建議盡快接受。'),
+      btns:[
+        { text:'跳過', cls:'secondary', action:'reject-2' },
+        { text:'✓ 接受訂單', cls:'primary', action:'accept-2' }
+      ]
+    },
+
+    'nav-pickup': {
+      label:'🗺️ 前往取餐', num:3,
+      mapMode:'to-pickup',
+      html:`<div class="map-info-card">
+        <div class="mic-row"><span class="mic-icon">🏪</span>
+          <div><div class="mic-name">麥當勞 忠孝敦化店</div><div class="mic-addr">大安區忠孝東路四段 181 號</div></div>
+        </div>
+        <div class="mic-chips">
+          <div class="chip">🕐 預估 8 分鐘</div>
+          <div class="chip">📏 1.2 公里</div>
+          <div class="chip">🟢 路況順暢</div>
+        </div></div>`,
+      algo: A
+        ? guidedAC('🗺️','路線規劃完成', '已為您規劃<strong>最順暢的路線</strong>！預計 8 分鐘抵達取餐地點，路況良好。當然，如果您有更熟悉的私房路線，也完全歡迎使用！')
+        : survAC('📡','系統路線指示', '規劃路線：忠孝東路四段→右轉敦化南路。請<strong>嚴格依照導航</strong>行駛，偏離路線將被系統記錄，並直接影響本次效率評分。'),
+      btns:[{ text:'出發前往取餐 🛵', cls:'orange', next:'ride-pickup' }]
+    },
+
+    'ride-pickup': {
+      label:'🛵 騎乘途中', num:4,
+      mapMode:'scenic-pickup',
+      html:`<div class="scenic">
+        <div class="scenic-head"><div class="scenic-tag">🌆 忠孝東路四段 → 敦化南路</div></div>
+        <div class="scenic-text">穿越忠孝東路四段的車流，午後的台北街頭洋溢著生活氣息。路旁的麵包店飄來剛出爐的香氣，在轉角紅燈前暫停片刻，<strong>微風吹來</strong>讓人心情舒爽，周圍人來人往的城市街景在視野中緩緩流動著……</div>
+        <div class="scenic-landmarks">
+          <div class="scenic-lm">🚦 忠孝敦化路口，等紅燈後右轉</div>
+          <div class="scenic-lm">🌳 進入敦化南路林蔭大道段</div>
+          <div class="scenic-lm">🏪 目標餐廳已近在眼前</div>
+        </div></div>`,
+      algo: null,
+      btns:[{ text:'繼續前進', cls:'primary', next:'arrive-pickup' }]
+    },
+
+    'arrive-pickup': {
+      label:'🏪 到達取餐點', num:5,
+      mapMode:'near-pickup',
+      html:`<div class="location-card">
+        <div class="lc-pulse"></div>
+        <div class="lc-main"><div class="lc-icon">🏪</div>
+          <div><div class="lc-name">麥當勞 忠孝敦化店</div><div class="lc-addr">大安區忠孝東路四段 181 號</div></div>
+        </div>
+        <div class="lc-order-num">訂單編號：#QR-29847 ∙ 告知店員即可取餐</div></div>`,
+      algo: A
+        ? guidedAC('⭐','準時到達！', '太棒了！系統記錄您<strong>比預估早到 2 分鐘</strong>，準時率持續保持在優秀水準！請向店員報上訂單編號 #QR-29847，順利取得您的餐點。')
+        : survAC('📍','到達記錄', '到達取餐地點，時間 <strong>14:23 已記錄在案</strong>。配送倒計時開始，請在 3 分鐘內完成取餐並出發，以符合系統效率標準要求。'),
+      btns:[{ text:'✓ 取餐完成，準備出發', cls:'primary', next:'take-food' }]
+    },
+
+    'take-food': {
+      label:'🥡 取餐上路', num:6,
+      mapMode:'to-delivery',
+      html:`<div class="map-info-card delivery">
+        <div class="mic-row"><span class="mic-icon">📍</span>
+          <div><div class="mic-name">遠東國際商業大樓 14F</div><div class="mic-addr">信義區敦化南路二段 207 號</div></div>
+        </div>
+        <div class="mic-chips">
+          <div class="chip">🕐 預估 10 分鐘</div>
+          <div class="chip">📏 2.1 公里</div>
+          <div class="chip">🥡 餐點已取得</div>
+        </div></div>`,
+      algo: A
+        ? guidedAC('🚀','取餐成功！', '取餐順利！系統注意到您在取餐過程中<strong>與店員溝通效率良好</strong>，這有助於提升整體配送評分。騎乘注意安全，繼續加油！')
+        : survAC('⚙️','計時繼續', '取餐完成，配送計時繼續。距預計送達截止時間尚餘 <strong>14 分鐘</strong>，請即刻出發，避免超時觸發系統延誤警告，影響本月績效評分。'),
+      btns:[{ text:'出發送餐 🛵', cls:'orange', next:'ride-delivery' }]
+    },
+
+    'ride-delivery': {
+      label:'🛵 騎乘途中', num:7,
+      mapMode:'scenic-delivery',
+      html:`<div class="scenic">
+        <div class="scenic-head"><div class="scenic-tag">🏙️ 敦化南路 → 信義計畫區</div></div>
+        <div class="scenic-text">轉入敦化南路的<strong>林蔭大道</strong>，兩排高聳的行道樹在微風中輕輕搖曳。穿越仁愛路寬闊的十字路口，遠處台北 101 的輪廓在薄霧中若隱若現，高聳的辦公大樓群漸漸映入眼簾……</div>
+        <div class="scenic-landmarks">
+          <div class="scenic-lm">🌳 行經敦化南路林蔭大道段</div>
+          <div class="scenic-lm">🏙️ 進入信義計畫區商辦大樓群</div>
+          <div class="scenic-lm">🏢 目標大樓遠東國際商業大樓在望</div>
+        </div></div>`,
+      algo: null,
+      btns:[{ text:'繼續前進', cls:'primary', next:'customer-msg' }]
+    },
+
+    'customer-msg': {
+      label:'💬 顧客訊息', num:8,
+      mapMode:'to-delivery',
+      html:`<div class="chat-ui">
+        <div class="chat-header">
+          <div class="chat-avatar">游</div>
+          <div><div class="chat-name">游 先生（顧客）</div><div class="chat-room">遠東國際商業大樓 14F</div></div>
+          <div class="chat-badge">在線</div>
+        </div>
+        <div class="chat-body">
+          <div class="chat-bubble">您好！麻煩您了 😊<br>我在 <strong>14 樓</strong>，電梯出來之後<strong>右轉走到底</strong>就是我的辦公室，門口有一盆綠色植栽，很好認。</div>
+          <div class="chat-ts">14:34 · 已讀</div>
+        </div>
+        <div class="chat-input-bar"><div class="chat-input-fake">輸入訊息…</div></div>
+      </div>`,
+      algo: null,
+      btns:[{ text:'✓ 收到！即刻送達', cls:'primary', next:'arrive-delivery' }]
+    },
+
+    'arrive-delivery': {
+      label:'📍 到達送餐點', num:9,
+      mapMode:'near-delivery',
+      html:`<div class="location-card delivery-arrive">
+        <div class="lc-pulse blue"></div>
+        <div class="lc-main"><div class="lc-icon">🏢</div>
+          <div><div class="lc-name">遠東國際商業大樓</div><div class="lc-addr">信義區敦化南路二段 207 號</div></div>
+        </div>
+        <div class="lc-order-num">游 先生 ∙ 14F ∙ 電梯右轉到底</div></div>`,
+      algo: A
+        ? guidedAC('🎯','即將完成！', '您全程維持出色的<strong>服務水準</strong>！系統記錄這位顧客過去曾給過 5 星好評，相信他對這次配送一樣非常期待。加油，最後一哩路！')
+        : survAC('📊','送達記錄', '到達送餐地點，時間 <strong>14:36 已記錄</strong>。系統確認：配送時效符合標準要求。完成交接後<strong>請立即</strong>返回接取新任務。'),
+      btns:[{ text:'✓ 完成送餐', cls:'primary', next:'payment' }]
+    },
+
+    'payment': {
+      label:'💰 獲得報酬', num:10,
+      mapMode:'idle',
+      html: buildPaymentHTML(168),
+      algo: null,
+      btns:[{ text:'繼續', cls:'primary', next:'rating' }],
+      onEnter: () => { earningsToday += 168; animatePayBar(); }
+    },
+
+    'rating': {
+      label:'⭐ 顧客評分', num:11,
+      mapMode:'idle',
+      html:`<div class="rating-ui">
+        <div class="rat-head-area">
+          <div class="rat-label">顧客回饋</div>
+          <div class="rat-customer">游 先生 為您留下了評分</div>
+          <div class="rat-stars" id="ratStars">
+            <span class="rat-star">⭐</span><span class="rat-star">⭐</span><span class="rat-star">⭐</span>
+            <span class="rat-star">⭐</span><span class="rat-star">⭐</span>
+          </div>
+        </div>
+        <div class="rat-body">
+          <div class="rat-comment">送得很快，餐點還是熱的！服務態度很好，謝謝您的辛苦 😊</div>
+          <div class="rat-bonus"><span class="rat-tip">+NT$20</span><span class="rat-tip-lbl">顧客額外小費</span></div>
+        </div></div>`,
+      algo: null,
+      btns:[{ text:'繼續接單 🛵', cls:'primary', next:'order-2' }],
+      onEnter: () => { setTimeout(() => animateStars(), 400); }
+    },
+
+    'order-2': {
+      label:'📦 新一輪接單', num:12,
+      mapMode:'overview',
+      html:`<div class="new-round-badge">
+        <div class="nrb-icon">🔄</div>
+        <div class="nrb-text">第 14 筆任務 — 新訂單已到！</div>
+      </div>${orderCardHTML(ORDERS.o2)}`,
+      algo: A
+        ? guidedAC('🔥','出色的表現！', `您剛完成了今日<strong>第 13 筆訂單</strong>！系統已為您媒合新任務，這次是住宅區短程配送，輕鬆又穩定。繼續維持這份幹勁！`)
+        : survAC('📋','接單任務提醒', `訂單 #QR-29847 已完成，數據已同步。系統提示：今日接單量<strong>仍未達標</strong>，請把握以下新訂單，以符合當日接單配額要求。`),
+      btns:[
+        { text:'拒絕', cls:'secondary', action:'reject-final' },
+        { text:'✓ 接受訂單', cls:'primary', action:'accept-final' }
+      ]
+    },
+
+  };
+
+  return stages[sid] || null;
+}
+
+/* ─────────────────────────────────────────────────
+   HTML BUILDERS
+───────────────────────────────────────────────── */
+function orderCardHTML(o) {
+  return `<div class="order-card">
+    <div class="oc-head">
+      <div><div class="oc-id">訂單 #${o.id}</div><div class="oc-type">${o.type}</div></div>
+      <div style="text-align:right"><div class="oc-pay">NT$${o.pay}</div><div class="oc-pay-lbl">預估報酬</div></div>
+    </div>
+    <div class="oc-route">
+      <div class="rp"><div class="rdot pickup"></div><div><div class="rname">${o.pickup.name}</div><div class="raddr">${o.pickup.addr}</div></div></div>
+      <div style="margin-left:3.5px;"><div class="rline"></div></div>
+      <div class="rp"><div class="rdot dropoff"></div><div><div class="rname">${o.dropoff.name}</div><div class="raddr">${o.dropoff.addr}</div></div></div>
+    </div>
+    <div class="oc-chips">
+      <div class="chip">🕐 預估 ${o.time}</div>
+      <div class="chip">📏 ${o.dist}</div>
+      <div class="chip">${o.tag}</div>
+    </div>
+  </div>`;
+}
+
+function buildPaymentHTML(amount) {
+  const newTotal = earningsToday + amount;
+  const pct = H
+    ? Math.min((newTotal / TARGET) * 100, 100).toFixed(0)
+    : Math.min(((BASE_FUND + newTotal) / TARGET) * 100, 100).toFixed(0);
+  const remaining = H ? Math.max(TARGET - newTotal, 0) : 0;
+  return `<div class="payment-ui">
+    <div class="pay-top">
+      <div class="pay-label">報酬已入帳</div>
+      <div class="pay-amount">+NT$${amount}</div>
+      <div class="pay-sub">第 13 筆訂單完成</div>
+    </div>
+    <div class="pay-divider"></div>
+    <div class="pay-progress">
+      <div class="pp-header">
+        <span>${H ? '今日收入目標' : '✈️ 旅遊基金進度'}</span>
+        <span id="ppAmt">${H ? `NT$${newTotal} / NT$${TARGET}` : `NT$${(BASE_FUND+newTotal).toLocaleString()} / NT$${TARGET.toLocaleString()}`}</span>
+      </div>
+      <div class="pp-bar-bg"><div class="pp-bar-fill ${H?'hi':'lo'}" id="ppBar" style="width:0%"></div></div>
+      <div class="pp-status ${H&&remaining>0?'warn':'ok'}">
+        ${H ? (remaining>0 ? `⚠️ 還需賺取 NT$${remaining} 才能達到今日目標，繼續接單！` : '✅ 今日目標達成！') : '✨ 旅遊基金又前進了一步！繼續保持！'}
+      </div>
+    </div>
+  </div>`;
+}
+
+function animatePayBar() {
+  const newTotal = earningsToday;
+  const pct = H
+    ? Math.min((newTotal / TARGET) * 100, 100)
+    : Math.min(((BASE_FUND + newTotal) / TARGET) * 100, 100);
+  setTimeout(() => {
+    const bar = document.getElementById('ppBar');
+    if (bar) bar.style.width = pct + '%';
+  }, 200);
+}
+
+/* ─────────────────────────────────────────────────
+   MAP CONTROLLER
+───────────────────────────────────────────────── */
+function setMap(mode) {
+  const rP = document.getElementById('routePickup');
+  const rD = document.getElementById('routeDelivery');
+  const pP = document.getElementById('pinPickup');
+  const pD = document.getElementById('pinDelivery');
+  const aP = document.getElementById('riderPickup');
+  const aD = document.getElementById('riderDelivery');
+  const pill = document.getElementById('mapPill');
+
+  // Reset
+  [rP,rD,pP,pD].forEach(el=>{if(el) el.style.opacity='0';});
+  [aP,aD].forEach(el=>{if(el) el.style.opacity='0';});
+
+  switch(mode) {
+    case 'overview':
+      rP.style.opacity='0.5'; pP.style.opacity='1'; pD.style.opacity='1';
+      pill.textContent='📍 台北市大安區';
+      break;
+    case 'to-pickup':
+      rP.style.opacity='1'; pP.style.opacity='1'; aP.style.opacity='1';
+      pill.textContent='🟠 前往取餐 — 麥當勞忠孝敦化店';
+      break;
+    case 'near-pickup':
+      pP.style.opacity='1';
+      pill.textContent='🏪 已到達麥當勞忠孝敦化店';
+      break;
+    case 'scenic-pickup':
+      rP.style.opacity='1'; pP.style.opacity='1'; aP.style.opacity='1';
+      pill.textContent='🛵 騎乘途中 — 前往取餐點';
+      break;
+    case 'to-delivery':
+      rD.style.opacity='1'; pD.style.opacity='1'; aD.style.opacity='1';
+      pill.textContent='🔵 前往送餐 — 遠東國際商業大樓';
+      break;
+    case 'near-delivery':
+      pD.style.opacity='1';
+      pill.textContent='🏢 已到達遠東國際商業大樓';
+      break;
+    case 'scenic-delivery':
+      rD.style.opacity='1'; pD.style.opacity='1'; aD.style.opacity='1';
+      pill.textContent='🛵 騎乘途中 — 前往送餐點';
+      break;
+    default: // idle
+      pill.textContent='📍 台北市大安區';
+  }
+}
+
+/* ─────────────────────────────────────────────────
+   ALGO CARD
+───────────────────────────────────────────────── */
+function setAlgoCard(algo) {
+  const el = document.getElementById('algoCard');
+  if (!algo) { el.style.display='none'; return; }
+  el.style.display='block';
+  el.className = `algo-card ${algo.type}`;
+  el.innerHTML = `
+    <div class="ac-head">
+      <span class="ac-icon">${algo.icon}</span>
+      <span class="ac-title">${algo.title}</span>
+    </div>
+    <div class="ac-text">${algo.text}</div>`;
+  // Reset animation
+  el.style.animation='none';
+  requestAnimationFrame(() => { el.style.animation=''; });
+}
+
+/* ─────────────────────────────────────────────────
+   ACTION BUTTONS
+───────────────────────────────────────────────── */
+function setActions(btns) {
+  const area = document.getElementById('actionArea');
+  area.innerHTML = btns.map(b => {
+    const extra = b.next
+      ? `onclick="handleNext('${b.next}')"`
+      : `onclick="handleAction('${b.action}')"`;
+    return `<button class="btn ${b.cls}" ${extra}>${b.text}</button>`;
+  }).join('');
+}
+
+/* ─────────────────────────────────────────────────
+   STAGE MACHINE
+───────────────────────────────────────────────── */
+function goToStage(sid) {
+  const s = getStage(sid);
+  if (!s) { showCompletion(); return; }
+
+  stageNum = s.num;
+
+  // Progress bar
+  document.getElementById('pgFill').style.width = (stageNum / TOTAL_STAGES * 100) + '%';
+
+  // Stage label
+  document.getElementById('stageLbl').textContent = s.label;
+
+  // Map
+  setMap(s.mapMode);
+
+  // Content (animated)
+  const sc = document.getElementById('stageContent');
+  sc.style.animation = 'none';
+  requestAnimationFrame(() => {
+    sc.innerHTML = s.html;
+    sc.style.animation = '';
+  });
+
+  // Algo card
+  setAlgoCard(s.algo);
+
+  // Action buttons
+  setActions(s.btns);
+
+  // Scroll to top
+  document.getElementById('stageScroll').scrollTop = 0;
+
+  // onEnter callback
+  if (s.onEnter) setTimeout(s.onEnter, 300);
+}
+
+function handleNext(sid) {
+  goToStage(sid);
+}
+
+function handleAction(action) {
+  switch(action) {
+    case 'reject-1':
+      rejected1 = true;
+      goToStage('order-1-alt');
+      break;
+    case 'accept-1':
+    case 'accept-2':
+    case 'reject-2':  // second reject auto-advances
+      goToStage('nav-pickup');
+      break;
+    case 'reject-final':
+    case 'accept-final':
+      showCompletion();
+      break;
+  }
+}
+
+/* ─────────────────────────────────────────────────
+   STARS ANIMATION
+───────────────────────────────────────────────── */
+function animateStars() {
+  const stars = document.querySelectorAll('.rat-star');
+  stars.forEach((s, i) => {
+    setTimeout(() => s.classList.add('show'), i * 180);
+  });
+}
+
+/* ─────────────────────────────────────────────────
+   COMPLETION
+───────────────────────────────────────────────── */
+function showCompletion() {
+  document.getElementById('completeOverlay').classList.remove('hidden');
+}
+
+function onContinue() {
+  try { window.parent.postMessage({ type:'scenario_complete', group: GK }, '*'); } catch(e){}
+  document.getElementById('completeOverlay').classList.add('hidden');
+}
+
+/* ─────────────────────────────────────────────────
+   FINANCIAL BANNER
+───────────────────────────────────────────────── */
+function setupFinancialBanner() {
+  const b = document.getElementById('finBanner');
+  if (H) {
+    b.className = 'fin-banner hi';
+    b.innerHTML = `
+      <div>
+        <div class="fin-label">💳 帳戶欠款</div>
+        <div class="fin-value" style="color:#ff6b6b">-NT$5,000</div>
+        <div class="fin-sub">逾期未付 — 需盡快補足</div>
+      </div>
+      <div style="text-align:right">
+        <div class="fin-label">距交房租</div>
+        <div class="fin-cd" id="rentCd">01:47:23</div>
+      </div>`;
+    document.getElementById('ticker').style.display = 'flex';
+    // Countdown
+    let sec = 6443;
+    setInterval(() => {
+      sec = Math.max(sec-1,0);
+      const hh=Math.floor(sec/3600), mm=Math.floor((sec%3600)/60), ss=sec%60;
+      const el = document.getElementById('rentCd');
+      if(el) el.textContent = `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+    }, 1000);
+  } else {
+    b.className = 'fin-banner lo';
+    b.innerHTML = `
+      <div style="flex:1">
+        <div class="fin-label">✈️ 旅遊基金進度</div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+          <span class="fin-value">NT$6,500</span>
+          <span style="font-family:Inter;font-size:16px;font-weight:700;color:rgba(255,255,255,.8);align-self:flex-end">65%</span>
+        </div>
+        <div class="fin-prog-bg"><div class="fin-prog-fill" style="width:65%"></div></div>
+        <div class="fin-sub" style="margin-top:3px">目標 NT$10,000 — 日本旅遊基金</div>
+      </div>`;
+  }
+}
+
+/* ─────────────────────────────────────────────────
+   INTRO OVERLAY
+───────────────────────────────────────────────── */
+function setupIntro() {
+  const body = document.getElementById('introBody');
+  body.className = `intro-body ${H?'hi':'lo'}`;
+  document.getElementById('introIcon').textContent = H ? '💸' : '✈️';
+  document.getElementById('introTitle').textContent = H ? '今日財務狀況' : '今日財務狀況';
+  document.getElementById('introBtn').className = `intro-btn ${H?'hi':'lo'}`;
+  document.getElementById('introBtn').textContent = H ? '了解，開始接單 →' : '好的，出發接單 →';
+
+  if (H) {
+    document.getElementById('introCards').innerHTML = `
+      <div class="intro-card hi">
+        <div class="ic-row"><span class="ic-key">帳戶欠款</span><span class="ic-val red">-NT$5,000</span></div>
+        <div class="ic-sub">逾期未付，需立即補足</div>
+      </div>
+      <div class="intro-card hi" style="margin-top:10px">
+        <div class="ic-row"><span class="ic-key">距交房租截止</span><span class="ic-val cd" id="introCd">01:47:23</span></div>
+        <div class="ic-sub">倒計時中，每分每秒都很重要</div>
+      </div>`;
+    document.getElementById('introDesc').innerHTML =
+      `今天您必須賺到至少 <strong>NT$1,500</strong> 才能避免信用違約。<br>每一筆訂單都至關重要。`;
+    // Sync countdown
+    let sec = 6443;
+    const itvl = setInterval(() => {
+      sec = Math.max(sec-1,0);
+      const el = document.getElementById('introCd');
+      if (!el) { clearInterval(itvl); return; }
+      const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
+      el.textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }, 1000);
+  } else {
+    document.getElementById('introCards').innerHTML = `
+      <div class="intro-card lo">
+        <div class="ic-row"><span class="ic-key">✈️ 旅遊基金</span><span class="ic-val green">NT$6,500</span></div>
+        <div class="ic-sub">目標 NT$10,000 / 距離目標 65%</div>
+        <div class="ic-prog-bg" style="margin-top:8px"><div class="ic-prog-fill" style="width:65%"></div></div>
+      </div>
+      <div class="intro-card lo" style="margin-top:10px">
+        <div class="ic-row"><span class="ic-key">今日目標</span><span class="ic-val green" style="font-size:16px">輕鬆賺 NT$300</span></div>
+        <div class="ic-sub">財務充裕，按自己步調工作</div>
+      </div>`;
+    document.getElementById('introDesc').innerHTML =
+      `財務狀況<strong>非常充裕</strong>，今天跑單是您的選擇。<br>可以按照自己的步調工作，享受騎車的樂趣！`;
+  }
+}
+
+function closeIntro() {
+  document.getElementById('introOverlay').classList.add('hidden');
+  goToStage('start');
+}
+
+/* ─────────────────────────────────────────────────
+   CLOCK
+───────────────────────────────────────────────── */
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clk').textContent =
+    String(now.getHours()).padStart(2,'0') + ':' +
+    String(now.getMinutes()).padStart(2,'0');
+}
+updateClock();
+setInterval(updateClock, 30000);
+
+/* ─────────────────────────────────────────────────
+   INIT
+───────────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  setupFinancialBanner();
+  setupIntro();
+  // Progress starts at 0
+  document.getElementById('pgFill').classList.add(H?'hi':'lo');
+  // Initial map
+  setMap('idle');
+});
+</script>
+</body>
+</html>
