@@ -23,14 +23,14 @@
   --r-sm:8px;--r-md:14px;--r-lg:20px;--r-xl:28px;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-body{font-family:'Noto Sans TC','Inter',sans-serif;background:var(--bg);min-height:100vh;display:flex;justify-content:center;}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:'Noto Sans TC','Inter',sans-serif;background:var(--bg);display:flex;justify-content:center;}
 
 /* ── PHONE SHELL ── */
-.phone{width:100%;max-width:430px;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative;}
+.phone{width:100%;max-width:430px;height:100%;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden;}
 @media(min-width:431px){
-  body{background:#030508;padding:20px 0;}
-  .phone{border-radius:40px;box-shadow:0 0 0 2px #1e2840,0 30px 90px rgba(0,0,0,.85);min-height:calc(100vh - 40px);overflow:hidden;}
-  .overlay{border-radius:40px;overflow:hidden;}
+  body{background:#090c14;}
+  .phone{border-radius:0;box-shadow:none;height:100%;overflow:hidden;}
+  .overlay{border-radius:0;overflow:hidden;}
 }
 
 /* ── FIXED TOP ── */
@@ -910,7 +910,18 @@ function showCompletion() {
 
 function onContinue() {
   try { window.parent.postMessage({ type:'scenario_complete', group: GK }, '*'); } catch(e){}
-  document.getElementById('completeOverlay').classList.add('hidden');
+
+  const returnUrl = p.get('return_url') || p.get('redirect_url');
+  if (returnUrl) {
+    window.location.href = decodeURIComponent(returnUrl);
+  } else {
+    // Try to close window if opened via popup/new tab
+    window.close();
+    // Fallback notification if browser blocks window.close()
+    setTimeout(() => {
+      alert('情境體驗已完成！請關閉此分頁，回到原本的問卷頁面繼續填答。');
+    }, 300);
+  }
 }
 
 /* ─────────────────────────────────────────────────
