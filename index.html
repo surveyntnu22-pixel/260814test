@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>260630 實驗管理頁面</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#09111f;--bg-card:#0e1a2e;--bg-card2:#111e33;--border:#1a2d4a;--text:#e4edf8;--text-2:#7a93b5;--text-3:#3d5470;--blue:#4a8cff;--green:#00e676;--red:#ff4757;--orange:#ff8c00;--yellow:#ffd700;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Noto Sans TC','Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:30px 20px 60px;}
+h1{font-size:24px;font-weight:900;margin-bottom:4px;background:linear-gradient(90deg,#4a8cff,#00e676);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.subtitle{font-size:13px;color:var(--text-2);margin-bottom:30px;}
+.section-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-3);margin-bottom:12px;}
+
+/* Stage flow diagram */
+.flow-card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:22px;margin-bottom:24px;}
+.flow-title{font-size:16px;font-weight:900;margin-bottom:16px;color:var(--text);}
+.flow-steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.step-pill{display:flex;align-items:center;gap:5px;background:var(--bg-card2);border:1px solid var(--border);border-radius:20px;padding:5px 11px;font-size:11.5px;font-weight:700;color:var(--text-2);white-space:nowrap;}
+.step-pill.interact{border-color:rgba(74,140,255,.4);color:var(--blue);}
+.step-pill.algo{border-color:rgba(255,215,0,.3);color:var(--yellow);}
+.step-pill.fin{border-color:rgba(0,230,118,.3);color:var(--green);}
+.step-arrow{color:var(--text-3);font-size:11px;}
+
+/* Condition grid */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:30px;}
+@media(max-width:600px){.grid{grid-template-columns:1fr;}}
+.group-card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:transform .2s,box-shadow .2s;}
+.group-card:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.5);}
+.gc-head{padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-start;}
+.gc-head.AC{background:linear-gradient(135deg,#1a0500,#330b00);}
+.gc-head.BC{background:linear-gradient(135deg,#1a0000,#300000);}
+.gc-head.AD{background:linear-gradient(135deg,#001a08,#003015);}
+.gc-head.BD{background:linear-gradient(135deg,#00101a,#001e2a);}
+.gc-badge{font-family:'Inter';font-size:22px;font-weight:900;color:#fff;opacity:.9;}
+.gc-tags{display:flex;flex-direction:column;gap:3px;align-items:flex-end;}
+.gc-tag{font-size:9px;font-weight:800;padding:2px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:.6px;}
+.gc-tag.guided{background:rgba(255,215,0,.2);color:var(--yellow);border:1px solid rgba(255,215,0,.3);}
+.gc-tag.surv{background:rgba(255,71,87,.2);color:var(--red);border:1px solid rgba(255,71,87,.3);}
+.gc-tag.hi{background:rgba(255,71,87,.15);color:#ff8080;border:1px solid rgba(255,71,87,.25);}
+.gc-tag.lo{background:rgba(0,230,118,.15);color:var(--green);border:1px solid rgba(0,230,118,.25);}
+.gc-body{padding:14px 16px;}
+.gc-name{font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px;}
+.gc-desc{font-size:11px;color:var(--text-2);line-height:1.6;margin-bottom:12px;}
+.gc-btn{display:block;text-align:center;background:var(--bg-card2);border:1px solid var(--border);border-radius:10px;padding:9px;font-size:12px;font-weight:700;color:var(--text-2);text-decoration:none;cursor:pointer;transition:background .2s,color .2s;}
+.gc-btn:hover{background:var(--blue);border-color:var(--blue);color:#fff;}
+
+/* iframe code snippet */
+.code-box{background:#050d1a;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:14px;}
+.code-head{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:var(--bg-card2);border-bottom:1px solid var(--border);}
+.code-head-lbl{font-size:10px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.8px;}
+.code-copy{font-size:10px;font-weight:700;color:var(--blue);cursor:pointer;border:none;background:none;font-family:inherit;padding:3px 8px;border-radius:6px;transition:background .15s;}
+.code-copy:hover{background:rgba(74,140,255,.12);}
+.code-pre{padding:12px 14px;overflow-x:auto;}
+.code-pre code{font-family:'Courier New',monospace;font-size:11px;color:#7aa2c8;line-height:1.7;white-space:pre;}
+.code-pre code .hl{color:#4a8cff;}
+
+/* Survey flow */
+.survey-card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:24px;}
+.sf-row{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+.sf-row:last-child{border-bottom:none;padding-bottom:0;}
+.sf-num{width:24px;height:24px;background:var(--blue);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff;flex-shrink:0;margin-top:1px;}
+.sf-text{font-size:12.5px;color:var(--text-2);line-height:1.65;}
+.sf-text strong{color:var(--text);}
+.sf-text code{background:var(--bg-card2);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:11px;color:var(--blue);font-family:'Courier New',monospace;}
+</style>
+</head>
+<body>
+
+<h1>260630 實驗設計 — 管理頁面</h1>
+<div class="subtitle">完整 15 段情境腳本版 ∙ 四組實驗條件 ∙ 適用 SurveyCake 嵌入</div>
+
+<!-- Stage flow -->
+<div class="flow-card">
+  <div class="flow-title">📋 情境腳本流程（所有組共用主架構）</div>
+  <div class="flow-steps">
+    <div class="step-pill fin">💰 財務簡報</div><div class="step-arrow">→</div>
+    <div class="step-pill interact">🟢 開始接單</div><div class="step-arrow">→</div>
+    <div class="step-pill algo">📦 新訂單＋演算法訊息</div><div class="step-arrow">→</div>
+    <div class="step-pill interact">✓接受 / ✗拒絕</div><div class="step-arrow">→</div>
+    <div class="step-pill algo">🗺️ 前往取餐路線＋演算法</div><div class="step-arrow">→</div>
+    <div class="step-pill">🛵 騎乘途中（路口＆風景）</div><div class="step-arrow">→</div>
+    <div class="step-pill algo">🏪 到達取餐地點＋演算法</div><div class="step-arrow">→</div>
+    <div class="step-pill algo">🥡 取餐上路＋演算法</div><div class="step-arrow">→</div>
+    <div class="step-pill">🛵 騎乘途中（路口＆風景）</div><div class="step-arrow">→</div>
+    <div class="step-pill interact">💬 顧客傳訊息</div><div class="step-arrow">→</div>
+    <div class="step-pill algo">📍 到達送餐地點＋演算法</div><div class="step-arrow">→</div>
+    <div class="step-pill fin">💰 獲得報酬（財務狀態更新）</div><div class="step-arrow">→</div>
+    <div class="step-pill">⭐ 顧客評分（中性隨機）</div><div class="step-arrow">→</div>
+    <div class="step-pill algo">📦 新一輪接單＋演算法</div><div class="step-arrow">→</div>
+    <div class="step-pill fin">✅ 情境結束 → 繼續問卷</div>
+  </div>
+</div>
+
+<!-- 4 condition cards -->
+<div class="section-label">四組實驗條件預覽</div>
+<div class="grid">
+
+  <div class="group-card">
+    <div class="gc-head AC">
+      <div class="gc-badge">AC 組</div>
+      <div class="gc-tags"><span class="gc-tag guided">引導型</span><span class="gc-tag hi">高財務壓力</span></div>
+    </div>
+    <div class="gc-body">
+      <div class="gc-name">引導回饋 × 高財務壓力</div>
+      <div class="gc-desc">演算法使用<strong>鼓勵、成長導向</strong>語氣；帳戶欠款 -NT$5,000，倒數計時繳款截止</div>
+      <a class="gc-btn" href="app.html?group=AC" target="_blank">開啟預覽 →</a>
+    </div>
+  </div>
+
+  <div class="group-card">
+    <div class="gc-head BC">
+      <div class="gc-badge">BC 組</div>
+      <div class="gc-tags"><span class="gc-tag surv">監控型</span><span class="gc-tag hi">高財務壓力</span></div>
+    </div>
+    <div class="gc-body">
+      <div class="gc-name">監控回饋 × 高財務壓力</div>
+      <div class="gc-desc">演算法使用<strong>警告、績效監控</strong>語氣；帳戶欠款 -NT$5,000，倒數計時繳款截止</div>
+      <a class="gc-btn" href="app.html?group=BC" target="_blank">開啟預覽 →</a>
+    </div>
+  </div>
+
+  <div class="group-card">
+    <div class="gc-head AD">
+      <div class="gc-badge">AD 組</div>
+      <div class="gc-tags"><span class="gc-tag guided">引導型</span><span class="gc-tag lo">低財務壓力</span></div>
+    </div>
+    <div class="gc-body">
+      <div class="gc-name">引導回饋 × 低財務壓力</div>
+      <div class="gc-desc">演算法使用<strong>鼓勵、成長導向</strong>語氣；旅遊基金 NT$6,500/NT$10,000，輕鬆目標</div>
+      <a class="gc-btn" href="app.html?group=AD" target="_blank">開啟預覽 →</a>
+    </div>
+  </div>
+
+  <div class="group-card">
+    <div class="gc-head BD">
+      <div class="gc-badge">BD 組</div>
+      <div class="gc-tags"><span class="gc-tag surv">監控型</span><span class="gc-tag lo">低財務壓力</span></div>
+    </div>
+    <div class="gc-body">
+      <div class="gc-name">監控回饋 × 低財務壓力</div>
+      <div class="gc-desc">演算法使用<strong>警告、績效監控</strong>語氣；旅遊基金 NT$6,500/NT$10,000，輕鬆目標</div>
+      <a class="gc-btn" href="app.html?group=BD" target="_blank">開啟預覽 →</a>
+    </div>
+  </div>
+
+</div>
+
+<!-- SurveyCake embedding instructions -->
+<div class="section-label">SurveyCake 嵌入代碼</div>
+<p style="font-size:12px;color:var(--text-2);margin-bottom:14px;">將 <code style="background:#111e33;border:1px solid #1a2d4a;padding:2px 6px;border-radius:4px;color:var(--blue);font-family:monospace">app.html</code> 上傳至 GitHub Pages 後，替換下方 URL，並在 SurveyCake 各分支插入對應 iframe 代碼：</p>
+
+<div id="codeBoxes"></div>
+
+<!-- Survey branching flow -->
+<div class="section-label" style="margin-top:10px">SurveyCake 分支設定說明</div>
+<div class="survey-card">
+  <div class="sf-row">
+    <div class="sf-num">1</div>
+    <div class="sf-text"><strong>前置題：</strong>設定隨機分組題（隱藏，自動帶入 AC/AD/BC/BD），或由研究者手動分派受試者至對應連結</div>
+  </div>
+  <div class="sf-row">
+    <div class="sf-num">2</div>
+    <div class="sf-text"><strong>顯示情境：</strong>在對應分支嵌入 <code>&lt;iframe&gt;</code>，受試者完整體驗 15 段情境腳本後點擊「繼續填答問卷」按鈕</div>
+  </div>
+  <div class="sf-row">
+    <div class="sf-num">3</div>
+    <div class="sf-text"><strong>問卷繼續：</strong>情境頁面點擊後，SurveyCake 自動跳至下一頁題目（透過 <code>postMessage</code> 或直接導頁）</div>
+  </div>
+  <div class="sf-row">
+    <div class="sf-num">4</div>
+    <div class="sf-text"><strong>正式量表：</strong>主要依變項量表（感知自主性、工作倦怠、情緒耗竭等）接在情境體驗後立即填答</div>
+  </div>
+</div>
+
+<script>
+// Generate iframe code boxes
+const groups = ['AC','BC','AD','BD'];
+const labels = {
+  AC:'引導型 × 高財務壓力', BC:'監控型 × 高財務壓力',
+  AD:'引導型 × 低財務壓力', BD:'監控型 × 低財務壓力'
+};
+const baseURL = 'https://YOUR-USERNAME.github.io/YOUR-REPO/app.html';
+const container = document.getElementById('codeBoxes');
+
+groups.forEach(g => {
+  const url = `${baseURL}?group=${g}`;
+  const iframeCode = `<iframe\n  src="${url}"\n  width="430" height="760"\n  style="border:none;display:block;margin:0 auto"\n  allow="autoplay"\n></iframe>`;
+  const div = document.createElement('div');
+  div.className = 'code-box';
+  div.innerHTML = `
+    <div class="code-head">
+      <span class="code-head-lbl">${g} 組 — ${labels[g]}</span>
+      <button class="code-copy" onclick="copyCode(this,'${g}')">複製</button>
+    </div>
+    <div class="code-pre"><code id="code-${g}">${iframeCode.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</code></div>`;
+  container.appendChild(div);
+});
+
+function copyCode(btn, g) {
+  const el = document.getElementById('code-'+g);
+  const text = el.textContent.replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '已複製 ✓';
+    setTimeout(() => btn.textContent = '複製', 2000);
+  });
+}
+</script>
+</body>
+</html>
